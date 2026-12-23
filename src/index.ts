@@ -120,6 +120,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               type: 'number',
               description: 'ID of the bookmark to fetch content for',
             },
+            tail_chars: {
+              type: 'number',
+              description: 'Return only the last N characters, preceded by a line giving the total length. Use to confirm a pushed article arrived complete without reading all of it.',
+            },
           },
           required: ['bookmark_id'],
         },
@@ -1068,11 +1072,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case 'get_article_content': {
         const content = await client.getArticleText(typedArgs.bookmark_id as number);
+        const tailChars = typedArgs.tail_chars as number | undefined;
+        const text =
+          tailChars !== undefined && tailChars > 0 && tailChars < content.length
+            ? `[last ${tailChars} of ${content.length} characters]\n${content.slice(-tailChars)}`
+            : content;
         return {
           content: [
             {
               type: 'text',
-              text: content,
+              text,
             },
           ],
         };
